@@ -24,7 +24,11 @@ public sealed class MainViewModel : INotifyPropertyChanged
     }
     private TriggerRowViewModel? _selected;
 
-    public string StatusText { get; private set; } = "Watching";
+    public string StatusText { get; private set; }
+
+    /// <summary>Header text. Paused stops everything, so it wins; then Dry run.</summary>
+    internal static string StatusFor(bool paused, bool dryRun)
+        => paused ? "Paused" : dryRun ? "Dry run" : "Watching";
     public ICommand AddTriggerCommand { get; }
     public ICommand DeleteTriggerCommand { get; }
     public ICommand TogglePauseCommand { get; }
@@ -33,6 +37,9 @@ public sealed class MainViewModel : INotifyPropertyChanged
     public MainViewModel(PluginRuntime runtime)
     {
         _runtime = runtime;
+        // The coordinator may not exist yet; the saved setting is what it will start with.
+        StatusText = StatusFor(runtime.Coordinator?.Paused == true,
+                               runtime.Coordinator?.DryRun ?? runtime.Settings.Current.DryRun);
         foreach (var t in runtime.Triggers.All) Triggers.Add(new TriggerRowViewModel(t, runtime.Preview, runtime));
         AddTriggerCommand = new RelayCommand(_ =>
         {
@@ -73,15 +80,16 @@ public sealed class MainViewModel : INotifyPropertyChanged
         {
             if (runtime.Coordinator is not null)
                 runtime.Coordinator.Paused = !runtime.Coordinator.Paused;
-            StatusText = runtime.Coordinator?.Paused == true ? "Paused" : "Watching";
+            StatusText = StatusFor(runtime.Coordinator?.Paused == true, runtime.Settings.Current.DryRun);
             OnChanged(nameof(StatusText));
         });
         ToggleDryRunCommand = new RelayCommand(_ =>
         {
+            var on = !runtime.Settings.Current.DryRun;
+            runtime.Settings.SetDryRun(on);
             if (runtime.Coordinator is not null)
-                runtime.Coordinator.DryRun = !runtime.Coordinator.DryRun;
-            StatusText = runtime.Coordinator?.DryRun == true ? "Dry run" :
-                         runtime.Coordinator?.Paused == true ? "Paused" : "Watching";
+                runtime.Coordinator.DryRun = on;
+            StatusText = StatusFor(runtime.Coordinator?.Paused == true, on);
             OnChanged(nameof(StatusText));
         });
         var timer = new System.Windows.Threading.DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
