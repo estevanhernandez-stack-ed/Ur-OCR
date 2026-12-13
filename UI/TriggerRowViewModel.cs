@@ -7,16 +7,65 @@ using RoRoRo.UrOcr.Storage;
 
 namespace RoRoRo.UrOcr.UI;
 
-public sealed class TriggerRowViewModel(Trigger source, PreviewEvaluator preview, PluginRuntime runtime) : INotifyPropertyChanged
+public sealed class TriggerRowViewModel : INotifyPropertyChanged
 {
+    private readonly Trigger source;
+    private readonly PreviewEvaluator? preview;
+    private readonly PluginRuntime? runtime;
+    private readonly TriggerStore store;
+
+    public TriggerRowViewModel(Trigger source, PreviewEvaluator preview, PluginRuntime runtime)
+        : this(source, preview, runtime, runtime.Triggers) { }
+
+    /// <summary>Test seam: the store is where every edit is written. Preview and
+    /// runtime may be null when only the edit setters are exercised.</summary>
+    internal TriggerRowViewModel(Trigger source, PreviewEvaluator? preview, PluginRuntime? runtime, TriggerStore store)
+    {
+        this.source = source;
+        this.preview = preview;
+        this.runtime = runtime;
+        this.store = store;
+    }
+
     public Trigger Source => source;
     public Guid Id => source.Id;
-    public string Name => source.Name;
+
+    // ── Edit fields ───────────────────────────────────────────────────────────
+    // Every setter writes triggers.json. The edit panel binds to these, never to
+    // Source.* directly: a direct binding changed the running trigger but never
+    // reached disk, so an edit (even unchecking Enabled) was lost on restart.
+
+    public string Name
+    {
+        get => source.Name;
+        set { if (source.Name == value) return; source.Name = value; Persist(); OnChanged(); }
+    }
+
     public bool Enabled
     {
         get => source.Enabled;
-        set { source.Enabled = value; OnChanged(); }
+        set { if (source.Enabled == value) return; source.Enabled = value; Persist(); OnChanged(); }
     }
+
+    public bool AccountAware
+    {
+        get => source.AccountAware;
+        set { if (source.AccountAware == value) return; source.AccountAware = value; Persist(); OnChanged(); }
+    }
+
+    public KeyCombo Keybind
+    {
+        get => source.Keybind;
+        set { if (Equals(source.Keybind, value) || value is null) return; source.Keybind = value; Persist(); OnChanged(); }
+    }
+
+    public int CooldownMs
+    {
+        get => source.CooldownMs;
+        set { if (source.CooldownMs == value) return; source.CooldownMs = value; Persist(); OnChanged(); }
+    }
+
+    private void Persist() => store.Update(source);
 
     // ── Region re-pick ───────────────────────────────────────────────────────
 
@@ -24,12 +73,12 @@ public sealed class TriggerRowViewModel(Trigger source, PreviewEvaluator preview
     {
         var pick = new RegionPickerOverlay();
         if (pick.ShowDialog() != true || pick.Picked is null) return;
-        var anchor = TriggerAnchor.ForPickedRegion(pick.Picked, runtime.Accounts.Pids, runtime.WindowMetrics);
+        var anchor = TriggerAnchor.ForPickedRegion(pick.Picked, runtime!.Accounts.Pids, runtime.WindowMetrics);
         source.Region = anchor.Region;
         source.CoordSpace = anchor.CoordSpace;
         source.RecordedClientW = anchor.RecordedClientW;
         source.RecordedClientH = anchor.RecordedClientH;
-        runtime.Triggers.Update(source);
+        Persist();
         OnChanged(nameof(RegionModeText));
         OnChanged(nameof(IsWindowAnchored));
     });
@@ -53,7 +102,8 @@ public sealed class TriggerRowViewModel(Trigger source, PreviewEvaluator preview
         get => source.Action == TriggerAction.KeyChord;
         set
         {
-            if (value) { source.Action = TriggerAction.KeyChord; OnChanged(); OnChanged(nameof(IsRunMacro)); }
+            if (!value || source.Action == TriggerAction.KeyChord) return;
+            source.Action = TriggerAction.KeyChord; Persist(); OnChanged(); OnChanged(nameof(IsRunMacro));
         }
     }
 
@@ -63,7 +113,8 @@ public sealed class TriggerRowViewModel(Trigger source, PreviewEvaluator preview
         get => source.Action == TriggerAction.RunMacro;
         set
         {
-            if (value) { source.Action = TriggerAction.RunMacro; ReloadMacros(); OnChanged(); OnChanged(nameof(IsKeyChord)); }
+            if (!value || source.Action == TriggerAction.RunMacro) return;
+            source.Action = TriggerAction.RunMacro; Persist(); ReloadMacros(); OnChanged(); OnChanged(nameof(IsKeyChord));
         }
     }
 
@@ -71,7 +122,7 @@ public sealed class TriggerRowViewModel(Trigger source, PreviewEvaluator preview
     public string? MacroId
     {
         get => source.MacroId;
-        set { source.MacroId = value; OnChanged(); }
+        set { if (source.MacroId == value) return; source.MacroId = value; Persist(); OnChanged(); }
     }
 
     private IReadOnlyList<UrTaskMacro> _urTaskMacros = Array.Empty<UrTaskMacro>();
@@ -162,7 +213,7 @@ public sealed class TriggerRowViewModel(Trigger source, PreviewEvaluator preview
         if (source.Mode != TriggerMode.Color || source.Color is null) return;
 
         ColorMatchResult? result = null;
-        try { result = preview.EvaluateTrigger(source); }
+        try { result = preview?.EvaluateTrigger(source); }
         catch { /* screen capture can fail transiently — skip tick */ }
 
         if (result is null)
