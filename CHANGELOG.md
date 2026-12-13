@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.5.0 — 2026-12-13
+
+### Fixed
+
+- **Trigger edits now survive a restart.** Before, only adding, deleting and re-picking a region wrote `triggers.json`. Unchecking Enabled, renaming, or changing the action, macro, keybind, cooldown or Account-aware changed the running trigger, then reverted on restart. A trigger you switched off came back armed and pressed its key again. Every field in the edit panel now saves as you change it, and the trigger list follows a rename. (#13, #14)
+
+### Added
+
+- **Follows the RoRoRo theme live.** Ur OCR paints with the host's active theme and repaints when you switch themes in RoRoRo. It falls back to the 626 Labs palette when RoRoRo isn't running.
+- **Crash diagnostics.** A rolling log at `%LOCALAPPDATA%\626Labs\rororo-ur-ocr\logs\ur-ocr.log` records each start, startup steps, and any crash. A startup watchdog reports a hang that throws nothing. The tray menu gains **Open log folder**.
+- **New icon**, matching the rest of the RoRoRo plugin family.
+
+### Changed
+
+- Licensed under Apache-2.0, with a NOTICE file.
+- Built against `ROROROblox.PluginContract` 0.3.0.
+
+### Known issue
+
+- Dry run turns off when Ur OCR restarts. (#15)
+
 ## 0.4.0 — 2026-07-03
 
 ### Added
