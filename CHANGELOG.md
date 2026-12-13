@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.5.1 — 2026-12-13
+
+### Fixed
+
+- **Dry run stays on after a restart.** It used to turn off every time Ur OCR started, including when RoRoRo restarted the plugin for an update, so triggers you were only testing started pressing keys again. Dry run is now saved, and the header shows "Dry run" from the moment the window opens. (#15)
+- **The crash log names the real version.** The log header and the exe read 0.0.0 on every build. They now carry the release version. (#17)
+- **A save can't crash Ur OCR.** On Windows, replacing a file that was written a moment before can fail briefly while antivirus or the indexer still holds it. Saves now retry for about a second. If an edit still can't be saved, Ur OCR logs it and keeps the edit, instead of closing.
+
 ## 0.5.0 — 2026-12-13
 
 ### Fixed
