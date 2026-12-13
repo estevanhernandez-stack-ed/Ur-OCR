@@ -8,7 +8,7 @@
             <TextBlock Text="NAME"
                        Style="{StaticResource MetaLabel}"
                        Margin="0,0,0,4" />
-            <TextBox Text="{Binding Source.Name, UpdateSourceTrigger=PropertyChanged}"
+            <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"
                      Margin="0,0,0,16" />
 
             <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
@@ -16,7 +16,7 @@
                           IsChecked="{Binding Enabled}"
                           Margin="0,0,20,0" />
                 <CheckBox Content="Account-aware"
-                          IsChecked="{Binding Source.AccountAware}" />
+                          IsChecked="{Binding AccountAware}" />
             </StackPanel>
 
             <TextBlock Text="REGION"
@@ -47,7 +47,7 @@
             </StackPanel>
 
             <!-- Keybind capture — shown only when KeyChord action -->
-            <local:KeybindCapture Combo="{Binding Source.Keybind, Mode=TwoWay}"
+            <local:KeybindCapture Combo="{Binding Keybind, Mode=TwoWay}"
                                   Margin="0,0,0,16"
                                   Visibility="{Binding IsKeyChord, Converter={StaticResource BoolToVis}}" />
 
@@ -84,7 +84,7 @@
             <TextBlock Text="COOLDOWN — DELAY BETWEEN FIRES (MS)"
                        Style="{StaticResource MetaLabel}"
                        Margin="0,0,0,4" />
-            <TextBox Text="{Binding Source.CooldownMs}"
+            <TextBox Text="{Binding CooldownMs}"
                      Margin="0,0,0,2" />
             <TextBlock Text="Minimum wait before this trigger can fire again. Raise it to slow the trigger down."
                        FontSize="11"
