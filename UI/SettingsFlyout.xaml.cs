@@ -23,6 +23,8 @@ public partial class SettingsFlyout : Window
             TickRateHz = int.Parse(((System.Windows.Controls.ComboBoxItem)TickRate.SelectedItem).Content.ToString()!),
             PauseAllHotkey = PauseHotkey.Combo?.Key ?? "F9",
             KeyHoldMs = int.TryParse(HoldMs.Text, out var ms) ? Math.Clamp(ms, 10, 100) : 30,
+            // Not edited here; carried through so saving Settings keeps Dry run.
+            DryRun = Result.DryRun,
         };
         DialogResult = true;
         Close();

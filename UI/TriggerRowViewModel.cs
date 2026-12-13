@@ -1,3 +1,4 @@
+using System.IO;
 using System.ComponentModel;
 using System.Runtime.CompilerServices;
 using System.Windows.Media;
@@ -65,7 +66,17 @@ public sealed class TriggerRowViewModel : INotifyPropertyChanged
         set { if (source.CooldownMs == value) return; source.CooldownMs = value; Persist(); OnChanged(); }
     }
 
-    private void Persist() => store.Update(source);
+    /// <summary>Write the edit. A failed write must not crash the app from a
+    /// setter: the edit is already live in memory, and the next write saves
+    /// the whole file, so log it and carry on.</summary>
+    private void Persist()
+    {
+        try { store.Update(source); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            Diagnostics.DiagLog.Write($"trigger \"{source.Name}\": save failed, kept in memory: {ex.GetType().Name}: {ex.Message}");
+        }
+    }
 
     // ── Region re-pick ───────────────────────────────────────────────────────
 

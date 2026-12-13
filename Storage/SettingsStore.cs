@@ -20,11 +20,16 @@ public sealed class SettingsStore
             : new Settings();
     }
 
+    /// <summary>Save the Dry run switch without touching the other settings.</summary>
+    public void SetDryRun(bool on)
+    {
+        Current.DryRun = on;
+        Save(Current);
+    }
+
     public void Save(Settings s)
     {
         Current = s;
-        var tmp = _path + ".tmp";
-        File.WriteAllText(tmp, JsonSerializer.Serialize(s, TriggerJsonOptions.Default));
-        File.Move(tmp, _path, overwrite: true);
+        AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(s, TriggerJsonOptions.Default));
     }
 }

@@ -69,10 +69,7 @@ public sealed class TriggerStore
 
     private void WriteNow()
     {
-        var tmp = _path + ".tmp";
-        var json = JsonSerializer.Serialize(_state, TriggerJsonOptions.Default);
-        File.WriteAllText(tmp, json);
-        File.Move(tmp, _path, overwrite: true);
+        AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_state, TriggerJsonOptions.Default));
         _lastFlush = DateTimeOffset.UtcNow;
     }
 

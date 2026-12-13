@@ -61,6 +61,7 @@ public sealed class PluginRuntime
             macroClient: MacroClient)
         {
             TickRateHz = Settings.Current.TickRateHz,
+            DryRun = Settings.Current.DryRun,
         };
         Coordinator.Start();
         LastDpiCheck = Dpi.Check(GetCurrentFingerprint(), Triggers.All.Where(t => !t.IsClientSpace).Select(t => t.Region));
